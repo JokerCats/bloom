@@ -145,8 +145,8 @@ class _Header extends StatelessWidget {
     final chip = Container(
       padding: EdgeInsets.symmetric(horizontal: wide ? 12 : 9, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xBFFFFFFF),
-        border: Border.all(color: Colors.white),
+        color: BloomColors.navSurface,
+        border: Border.all(color: BloomColors.outline),
         borderRadius: BorderRadius.circular(22),
       ),
       child: Row(
@@ -189,10 +189,10 @@ class _TodayCard extends StatelessWidget {
     decoration: BoxDecoration(
       color: BloomColors.surface,
       borderRadius: BorderRadius.circular(23),
-      border: Border.all(color: Colors.white),
+      border: Border.all(color: BloomColors.outline),
       boxShadow: const [
         BoxShadow(
-          color: Color(0x12566584),
+          color: BloomColors.shadow,
           blurRadius: 25,
           offset: Offset(0, 8),
         ),
@@ -299,7 +299,7 @@ class _MapHeader extends StatelessWidget {
           value: progress,
           minHeight: 7,
           borderRadius: BorderRadius.circular(8),
-          backgroundColor: const Color(0xFFD6DDEA),
+          backgroundColor: BloomColors.outline,
           color: BloomColors.primary,
           semanticsLabel: '单元进度',
         ),
@@ -338,22 +338,22 @@ class _ChapterRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final (fill, border, icon, foreground) = switch (chapter.state) {
       ChapterState.completed => (
-        const Color(0xFFF6FAF4),
-        const Color(0xFF8CA88C),
+        BloomColors.navSelectedSurface,
+        BloomColors.completed,
         Icons.check,
         BloomColors.completed,
       ),
       ChapterState.current => (
-        BloomColors.primary,
-        const Color(0xFF35578C),
+        BloomColors.current,
+        BloomColors.current,
         Icons.play_arrow,
         Colors.white,
       ),
       ChapterState.locked => (
-        const Color(0xFFF1F3F7),
+        BloomColors.surface,
         BloomColors.lockedBorder,
         Icons.lock_outline,
-        const Color(0xFF59677B),
+        BloomColors.secondary,
       ),
     };
     const offsets = [20.0, 36.0, 12.0, 28.0];
@@ -421,7 +421,7 @@ class _ChapterRow extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                         color: switch (chapter.state) {
                           ChapterState.completed => BloomColors.completed,
-                          ChapterState.current => BloomColors.navActive,
+                          ChapterState.current => BloomColors.current,
                           ChapterState.locked => BloomColors.secondary,
                         },
                       ),

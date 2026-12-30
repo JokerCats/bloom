@@ -21,39 +21,7 @@ class BloomBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: const BoxDecoration(color: BloomColors.background),
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment(-0.9, -0.9),
-              radius: 0.85,
-              colors: [Color(0xFFDCE6FA), Color(0x00DCE6FA)],
-            ),
-          ),
-        ),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment(-0.8, 0.65),
-              radius: 0.75,
-              colors: [Color(0xFFEDE0F0), Color(0x00EDE0F0)],
-            ),
-          ),
-        ),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment(0.95, -0.3),
-              radius: 0.65,
-              colors: [Color(0xFFF8EAD9), Color(0x00F8EAD9)],
-            ),
-          ),
-        ),
-        child,
-      ],
-    ),
+    child: child,
   );
 }
 
@@ -91,7 +59,11 @@ class BloomNavigation extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: radius,
         boxShadow: const [
-          BoxShadow(color: Color(0x223C4D7C), blurRadius: 24, offset: Offset(0, 8)),
+          BoxShadow(
+            color: BloomColors.shadow,
+            blurRadius: 24,
+            offset: Offset(0, 8),
+          ),
         ],
       ),
       child: ClipRRect(
@@ -103,29 +75,21 @@ class BloomNavigation extends StatelessWidget {
           ),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: reduceTransparency ? BloomColors.surface : const Color(0xCFFFFFFF),
+              color: reduceTransparency
+                  ? BloomColors.surface
+                  : BloomColors.navSurface,
               borderRadius: radius,
-              border: Border.all(color: Colors.white),
+              border: Border.all(color: BloomColors.outline),
             ),
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: wide ? 12 : 6, vertical: wide ? 20 : 3),
+              padding: EdgeInsets.symmetric(
+                horizontal: wide ? 12 : 6,
+                vertical: wide ? 20 : 3,
+              ),
               child: wide
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(12, 0, 0, 24),
-                          child: Row(
-                            children: [
-                              Icon(Icons.eco_outlined, color: BloomColors.primary, size: 29),
-                              SizedBox(width: 8),
-                              Text(
-                                'Bloom',
-                                style: TextStyle(fontSize: 25, fontWeight: FontWeight.w700),
-                              ),
-                            ],
-                          ),
-                        ),
                         ...items,
                         const Spacer(),
                         const Padding(
@@ -141,7 +105,11 @@ class BloomNavigation extends StatelessWidget {
                         ),
                       ],
                     )
-                  : Row(children: [for (final item in items) Expanded(child: item)]),
+                  : Row(
+                      children: [
+                        for (final item in items) Expanded(child: item),
+                      ],
+                    ),
             ),
           ),
         ),
@@ -181,14 +149,17 @@ class _NavigationItem extends StatelessWidget {
         selected: selected,
         button: true,
         child: Material(
-          color: selected ? const Color(0xFFDDE7F8) : Colors.transparent,
+          color: selected ? BloomColors.navSelectedSurface : Colors.transparent,
           borderRadius: BorderRadius.circular(23),
           child: InkWell(
             key: Key('nav-${tab.name}'),
             onTap: onTap,
             borderRadius: BorderRadius.circular(23),
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: wide ? 14 : 6, vertical: wide ? 11 : 4),
+              padding: EdgeInsets.symmetric(
+                horizontal: wide ? 14 : 6,
+                vertical: wide ? 11 : 4,
+              ),
               child: wide
                   ? Row(children: [icon, const SizedBox(width: 12), label])
                   : Column(

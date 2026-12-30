@@ -20,6 +20,43 @@ Future<void> preview(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('English Journey 使用暖纸白页面与森林绿主操作', (tester) async {
+    await openApp(tester, const Size(375, 812));
+    final theme = Theme.of(tester.element(find.byType(Scaffold)));
+    expect(theme.scaffoldBackgroundColor, const Color(0xFFF8F2E6));
+    expect(theme.colorScheme.primary, const Color(0xFF244B36));
+  });
+
+  testWidgets('学习导航选中时使用森林绿，切换仍可用', (tester) async {
+    await openApp(tester, const Size(375, 812));
+    await preview(tester);
+    final learning = find.byKey(const Key('nav-learning'));
+    final review = find.byKey(const Key('nav-review'));
+    Color? iconColor(Finder item) => tester
+        .widget<Icon>(find.descendant(of: item, matching: find.byType(Icon)))
+        .color;
+    expect(iconColor(learning), const Color(0xFF244B36));
+    expect(iconColor(review), isNot(const Color(0xFF244B36)));
+    await tester.tap(review);
+    await tester.pumpAndSettle();
+    expect(iconColor(review), const Color(0xFF244B36));
+    expect(iconColor(learning), isNot(const Color(0xFF244B36)));
+  });
+
+  testWidgets('当前章为砖红，已完成章为绿色且锁定章不可点击', (tester) async {
+    await openApp(tester, const Size(375, 812));
+    await preview(tester);
+    final current = find.byKey(const Key('chapter-1'));
+    final circle = find
+        .ancestor(of: current, matching: find.byType(Material))
+        .first;
+    expect(tester.widget<Material>(circle).color, const Color(0xFFAD4934));
+    final completed = find.byKey(const Key('chapter-0'));
+    expect(tester.widget<InkWell>(completed).onTap, isNotNull);
+    final locked = find.byKey(const Key('chapter-2'));
+    expect(tester.widget<InkWell>(locked).onTap, isNull);
+  });
+
   testWidgets('首次进入问卷，未选择完整偏好时不能提交', (tester) async {
     await openApp(tester, const Size(375, 812));
     expect(find.text('定制你的英语课程'), findsOneWidget);
