@@ -23,17 +23,17 @@
 - [x] RED：新增主题验证，检查暖纸白背景（#F8F2E6）、森林绿主色（#244B36）及导航选中图标颜色；执行 flutter test test/widget_test.dart，确认颜色断言首先失败。
 - [x] GREEN：更新 Design Tokens，移除旧蓝紫渐变与蓝色导航选中背景；导航保持 44dp 可点击高度、原有紧凑边距。按视觉基准选用暖白、炭灰、森林绿、砖红、褐灰。
 - [x] 执行 flutter test --no-pub（16/16 通过）、flutter analyze --no-pub（No issues found）；三个新增测试均先因旧配色失败。
-- [ ] 用户实际运行、review 变更。
-- [ ] 用户认可后独立提交：`git commit -m "feat(theme): adopt English Journey palette"`（明确指定变更文件）。
+- [x] 用户实际运行，认可新版配色。
+- [x] 用户已提交并推送主题功能分支：19cac3d。
 
 ## Task 2：可滚动的路线与固定操作区
 
 **Files:** `lib/features/learning/chapter.dart`, `lib/features/learning/learning_page.dart`, `lib/app/bloom_app.dart`, `test/widget_test.dart`。
 **Interface:** 保留 LearningPage(preferenceRecorded: bool)；允许可选 chapters 参数（默认 demoChapters），便于测试不同长度。保留已解锁章节预览行为。
 
-- [ ] RED：调整旧 E 卡片专属测试。验证手机首屏通过底部入口与当前节点打开相同章节；向前滚动可到达最后章节；锁定节点不能进入；340×640/375×812/768×1024 下无溢出；短章节数据与长章节数据显示正确进度。
-- [ ] GREEN：更新示例伦敦课程数据（12 章节仅用于演示）。移除顶部大卡片，保留简洁等级/进度；节点由状态、序号及名称生成；路径由 Flutter 绘制，底部继续学习固定在导航之上。按原型从底部开始向上探索，确保初始位置能看到当前章节；已完成及当前按钮保留可访问性，锁定章不可点击。预览仍明确标注示例。
-- [ ] 检查底部导航及继续按钮不遮挡最后节点，长文本/高文字缩放无异常，返回学习页保留滚动位置。执行 flutter test 与 flutter analyze。
+- [x] RED：调整旧 E 卡片专属测试。验证手机首屏通过底部入口与当前节点打开相同章节；向前滚动可到达最后章节；锁定节点不能进入；340×640/375×812/768×1024 下无溢出；短章节数据与长章节数据显示正确进度。
+- [x] GREEN：更新示例伦敦课程数据（12 章节仅用于演示）。移除顶部大卡片，保留简洁等级/进度；节点由状态、序号及名称生成；路径由 Flutter 绘制，底部继续学习固定在导航之上。按原型从底部开始向上探索，确保初始位置能看到当前章节；已完成及当前按钮保留可访问性，锁定章不可点击。预览仍明确标注示例。
+- [x] 19/19 Widget Test 通过，覆盖首屏至少 5 节、固定入口、空/短/长/全部完成课程、2 倍文字、布局及标签滚动位置；flutter analyze --no-pub 无问题。实际 Android 视觉 review 尚未完成。
 - [ ] 用户实际运行、review 后独立提交：`git commit -m "feat(learning): build scrollable journey map"`。
 
 ## Task 3：伦敦生活场景插画

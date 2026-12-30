@@ -76,14 +76,10 @@ class _BloomShellState extends State<_BloomShell> {
                             Expanded(child: page),
                           ],
                         )
-                      : Stack(
-                          fit: StackFit.expand,
+                      : Column(
                           children: [
-                            page,
-                            Align(
-                              alignment: Alignment.bottomCenter,
-                              child: navigation,
-                            ),
+                            Expanded(child: page),
+                            navigation,
                           ],
                         );
                 },

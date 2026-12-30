@@ -2,6 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:bloom/main.dart';
+import 'package:bloom/app/bloom_theme.dart';
+import 'package:bloom/features/learning/chapter.dart';
+import 'package:bloom/features/learning/learning_page.dart';
 
 Future<void> openApp(WidgetTester tester, Size size) async {
   tester.view.devicePixelRatio = 1;
@@ -19,7 +22,116 @@ Future<void> preview(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> openJourney(
+  WidgetTester tester,
+  List<Chapter> chapters, {
+  double textScale = 1,
+}) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(340, 640);
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: bloomTheme(),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
+      home: Scaffold(
+        body: LearningPage(preferenceRecorded: false, chapters: chapters),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  testWidgets('不同长度课程的进度由数据计算；短课程显示全部章节', (tester) async {
+    await openJourney(tester, const [
+      Chapter('第一课', 'First lesson', ChapterState.completed, 8),
+      Chapter('第二课', 'Second lesson', ChapterState.current, 8),
+    ]);
+    expect(find.text('已完成 1 / 2 · 50%'), findsOneWidget);
+    expect(find.byKey(const Key('chapter-0')).hitTestable(), findsOneWidget);
+    expect(find.byKey(const Key('chapter-1')).hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('长课程初次打开能定位较后的当前章节', (tester) async {
+    await openJourney(
+      tester,
+      List.generate(
+        18,
+        (i) => Chapter(
+          '第 ${i + 1} 课',
+          'Lesson ${i + 1}',
+          i < 11
+              ? ChapterState.completed
+              : i == 11
+              ? ChapterState.current
+              : ChapterState.locked,
+          8,
+        ),
+      ),
+    );
+    expect(find.text('已完成 11 / 18 · 61%'), findsOneWidget);
+    expect(find.byKey(const Key('chapter-11')).hitTestable(), findsOneWidget);
+    await tester.tap(find.byKey(const Key('continue-learning')));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('chapter-preview')),
+        matching: find.text('第 12 课'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('空课程不会除零或打开不存在的章节', (tester) async {
+    await openJourney(tester, const []);
+    expect(find.text('暂无课程'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('continue-learning')))
+          .onPressed,
+      isNull,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('全部完成后保留复习节点但没有可继续的当前章节', (tester) async {
+    await openJourney(tester, const [
+      Chapter('第一课', 'First lesson', ChapterState.completed, 8),
+    ]);
+    expect(find.text('已完成 1 / 1 · 100%'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('continue-learning')))
+          .onPressed,
+      isNull,
+    );
+    expect(find.byKey(const Key('chapter-0')).hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('较长标题和两倍文字放大时路线保持可操作', (tester) async {
+    await openJourney(tester, const [
+      Chapter(
+        '在陌生城市寻找火车站并询问如何到达目的地',
+        'Ask for directions to a train station',
+        ChapterState.current,
+        12,
+      ),
+      Chapter('下一章节', 'Next lesson', ChapterState.locked, 8),
+    ], textScale: 2);
+    expect(find.byKey(const Key('chapter-0')).hitTestable(), findsOneWidget);
+    expect(
+      find.byKey(const Key('continue-learning')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('English Journey 使用暖纸白页面与森林绿主操作', (tester) async {
     await openApp(tester, const Size(375, 812));
     final theme = Theme.of(tester.element(find.byType(Scaffold)));
@@ -73,7 +185,7 @@ void main() {
     await tester.tap(submit);
     await tester.pumpAndSettle();
     expect(find.text('示例课程'), findsWidgets);
-    expect(find.text('继续学习'), findsOneWidget);
+    expect(find.byKey(const Key('continue-learning')), findsOneWidget);
   });
 
   testWidgets('手机显示底部导航，可切换复习与设置并回到学习', (tester) async {
@@ -81,8 +193,8 @@ void main() {
     await preview(tester);
     expect(find.byKey(const Key('bottom-navigation')), findsOneWidget);
     expect(find.byKey(const Key('side-navigation')), findsNothing);
-    expect(find.text('继续学习'), findsOneWidget);
-    expect(find.text('已完成 1 / 4 · 25%'), findsOneWidget);
+    expect(find.byKey(const Key('continue-learning')), findsOneWidget);
+    expect(find.text('已完成 1 / 12 · 8%'), findsOneWidget);
     await tester.tap(find.byKey(const Key('nav-review')));
     await tester.pumpAndSettle();
     expect(find.text('巩固已学内容'), findsOneWidget);
@@ -91,7 +203,7 @@ void main() {
     expect(find.text('阿里云百炼'), findsOneWidget);
     await tester.tap(find.byKey(const Key('nav-learning')));
     await tester.pumpAndSettle();
-    expect(find.text('继续学习'), findsOneWidget);
+    expect(find.byKey(const Key('continue-learning')), findsOneWidget);
   });
 
   for (final width in [768.0, 1280.0]) {
@@ -100,7 +212,7 @@ void main() {
       await preview(tester);
       expect(find.byKey(const Key('side-navigation')), findsOneWidget);
       expect(find.byKey(const Key('bottom-navigation')), findsNothing);
-      expect(find.text('继续学习'), findsOneWidget);
+      expect(find.byKey(const Key('continue-learning')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
@@ -115,46 +227,88 @@ void main() {
     expect(tester.getSize(item).height, greaterThanOrEqualTo(44));
   });
 
-  for (final width in [320.0, 375.0]) {
-    testWidgets('手机 $width 每日时长保持标题区右上角', (tester) async {
-      await openApp(tester, Size(width, 812));
+  for (final size in [
+    const Size(340, 640),
+    const Size(375, 812),
+    const Size(768, 1024),
+  ]) {
+    testWidgets('地图 ${size.width}x${size.height} 的入口不被导航遮挡', (tester) async {
+      await openApp(tester, size);
       await preview(tester);
-      final header = tester.getTopLeft(find.text('YOUR LEARNING PATH'));
-      final duration = tester.getTopLeft(find.text('每日 15 分钟'));
-      expect(duration.dx, greaterThan(header.dx + 100));
-      expect(duration.dy - header.dy, lessThan(32));
-      expect(tester.takeException(), isNull);
-    });
-  }
-
-  for (final width in [320.0, 375.0]) {
-    testWidgets('手机 $width 学习按钮铺满卡片内容', (tester) async {
-      await openApp(tester, Size(width, 812));
-      await preview(tester);
-      final button = find.ancestor(
-        of: find.text('继续学习'),
-        matching: find.byType(FilledButton),
+      final button = find.byKey(const Key('continue-learning'));
+      final map = find.byKey(const PageStorageKey('journey-map'));
+      expect(button.hitTestable(), findsOneWidget);
+      expect(find.byKey(const Key('chapter-1')).hitTestable(), findsOneWidget);
+      expect(
+        tester.getRect(button).top,
+        greaterThanOrEqualTo(tester.getRect(map).bottom),
       );
-      expect(tester.getSize(button).width, greaterThanOrEqualTo(width - 84));
-    });
-
-    testWidgets('手机 $width 单元进度与标题并排', (tester) async {
-      await openApp(tester, Size(width, 812));
-      await preview(tester);
-      final title = tester.getRect(find.text('初次见面'));
-      final progress = tester.getRect(find.text('已完成 1 / 4 · 25%'));
-      expect(progress.left, greaterThan(title.right));
-      expect((progress.center.dy - title.center.dy).abs(), lessThan(35));
+      if (size.width < 720) {
+        final navigation = find.byKey(const Key('bottom-navigation'));
+        expect(
+          tester.getRect(button).bottom,
+          lessThanOrEqualTo(tester.getRect(navigation).top),
+        );
+      }
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('向上探索完整路线，进度和继续入口不滚动', (tester) async {
+    await openApp(tester, const Size(375, 812));
+    await preview(tester);
+    final map = find.byKey(const PageStorageKey('journey-map'));
+    final first = find.byKey(const Key('chapter-0'));
+    final current = find.byKey(const Key('chapter-1'));
+    final last = find.byKey(const Key('chapter-11'));
+    final button = find.byKey(const Key('continue-learning'));
+    expect(find.text('已完成 1 / 12 · 8%'), findsOneWidget);
+    expect(button.hitTestable(), findsOneWidget);
+    final initialButton = tester.getRect(button);
+    expect(first.hitTestable(), findsOneWidget);
+    expect(current.hitTestable(), findsOneWidget);
+    expect(
+      tester.getCenter(first).dy,
+      greaterThan(tester.getCenter(current).dy),
+    );
+    expect(find.byKey(const Key('chapter-4')).hitTestable(), findsOneWidget);
+    expect(last.hitTestable(), findsNothing);
+    await tester.drag(map, const Offset(0, 600));
+    await tester.pumpAndSettle();
+    await tester.drag(map, const Offset(0, 600));
+    await tester.pumpAndSettle();
+    expect(last.hitTestable(), findsOneWidget);
+    expect(tester.getRect(button), initialButton);
+    expect(find.text('已完成 1 / 12 · 8%'), findsOneWidget);
+    final reached = tester.getCenter(last);
+    await tester.tap(find.byKey(const Key('nav-review')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('nav-learning')));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(last), reached);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('当前与已完成章节可打开，锁定章节不可打开', (tester) async {
     await openApp(tester, const Size(375, 812));
     await preview(tester);
-    await tester.tap(find.text('继续学习'));
+    await tester.tap(find.byKey(const Key('continue-learning')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('chapter-preview')), findsOneWidget);
+    final dialog = find.byKey(const Key('chapter-preview'));
+    expect(dialog, findsOneWidget);
+    expect(
+      find.descendant(of: dialog, matching: find.text('日常问候')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('返回章节地图'));
+    await tester.pumpAndSettle();
+    final current = find.byKey(const Key('chapter-1'));
+    await tester.tap(current);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: dialog, matching: find.text('日常问候')),
+      findsOneWidget,
+    );
     await tester.tap(find.text('返回章节地图'));
     await tester.pumpAndSettle();
     final done = find.byKey(const Key('chapter-0'));
